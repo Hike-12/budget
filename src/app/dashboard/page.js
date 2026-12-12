@@ -19,9 +19,11 @@ import TotalBalance from "@/components/TotalBalance";
 import FilterBar from "@/components/FilterBar";
 import CustomSelect from "@/components/CustomSelect";
 import NumberTicker from "@/components/ui/NumberTicker";
+import { transactionsToCsv } from "@/lib/transactionCsv.mjs";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import { toast } from "@/components/sonner";
 import {
+  FiDownload,
   FiPlus,
   FiInbox,
   FiAlertTriangle,
@@ -564,6 +566,20 @@ export default function Dashboard() {
   );
   const shownCount = Math.min(visibleCount, filteredBudgets.length);
 
+  function exportTransactions() {
+    const file = new Blob(["\uFEFF", transactionsToCsv(filteredBudgets)], {
+      type: "text/csv;charset=utf-8",
+    });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "budgetly-transactions.csv";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+
   const resetVisibleCount = useCallback(() => {
     setVisibleCount(
       pageSize === "all" ? filteredBudgets.length : Number(pageSize),
@@ -882,7 +898,7 @@ export default function Dashboard() {
             </div>
 
             {/* Section header with grid selector */}
-            <div className="flex items-end justify-between mb-4 gap-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 className="font-grotesk text-accent/70 text-sm font-semibold tracking-tight shrink-0 flex items-center gap-2">
                 Transactions
                 {!isLoadingBudgets && (
@@ -904,7 +920,22 @@ export default function Dashboard() {
                 )}
               </h2>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <button
+                  type="button"
+                  onClick={exportTransactions}
+                  disabled={
+                    filteredBudgets.length === 0 ||
+                    isFilterPending ||
+                    deferredSearch !== search
+                  }
+                  title="Export all transactions matching your filters"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/8 bg-[#0a0a0a] px-3 text-xs font-medium text-secondary/60 transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-primary/50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-secondary/60"
+                >
+                  <FiDownload aria-hidden strokeWidth={1.5} size={14} />
+                  Export CSV
+                </button>
+
                 {/* Page Size Dropdown */}
                 <div className="hidden sm:block w-32">
                   <CustomSelect
